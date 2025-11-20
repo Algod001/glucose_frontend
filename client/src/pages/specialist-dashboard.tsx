@@ -19,6 +19,9 @@ import { AlertTriangle, CheckCircle2, Clock, Send } from 'lucide-react';
 import { BloodSugarChart } from '@/components/blood-sugar-chart';
 import { useToast } from '@/hooks/use-toast';
 
+import { useEffect, useState } from 'react';
+import { supabase } from '@/lib/supabase';
+
 interface Patient {
   id: string;
   name: string;
@@ -92,16 +95,22 @@ export default function SpecialistDashboard() {
         return null;
     }
   };
-
-  const patientChartData = [
-    { date: '11/14', value: 165 },
-    { date: '11/15', value: 175 },
-    { date: '11/16', value: 155 },
-    { date: '11/17', value: 190 },
-    { date: '11/18', value: 185 },
-    { date: '11/19', value: 170 },
-    { date: '11/20', value: 185 },
-  ];
+  
+  // ... inside your component ...
+  const [patients, setPatients] = useState([]);
+  
+  useEffect(() => {
+    const fetchPatients = async () => {
+      // Fetch patients from the 'profiles' table where role is 'patient'
+      const { data, error } = await supabase
+        .from('profiles')
+        .select('*')
+        .eq('role', 'patient');
+        
+      if (data) setPatients(data);
+    };
+    fetchPatients();
+  }, []);
 
   const aiAlerts = [
     'Elevated readings detected after evening meals - pattern observed over 5 days',

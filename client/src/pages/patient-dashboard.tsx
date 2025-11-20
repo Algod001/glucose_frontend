@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { StatCard } from '@/components/stat-card';
 import { BloodSugarChart } from '@/components/blood-sugar-chart';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -10,11 +10,17 @@ import { Activity, TrendingUp, AlertTriangle, Lightbulb, UserCircle } from 'luci
 import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/hooks/use-toast';
 
+// 1. New Imports to connect Backend
+import { supabase } from '@/lib/supabase';
+import { api } from '@/lib/api';
+import { useAuth } from '@/context/AuthContext';
+
 export default function PatientDashboard() {
   const { toast } = useToast();
+  const { user } = useAuth(); // Get the logged-in user
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // Mock data
+  // Mock data for display (You can replace this with a useEffect fetch later)
   const stats = {
     avgSugar: 125,
     lastReading: 118,
@@ -31,6 +37,68 @@ export default function PatientDashboard() {
     { date: '11/20', value: 115 },
   ];
 
+  // Helper to auto-categorize for the Database
+  const getCategory = (val: number) => {
+    if (val < 70 || val > 130) return 'Abnormal';
+    if (val >= 70 && val <= 130) return 'Normal';
+    return 'Borderline';
+  };
+
+  // 2. The REAL Submit Logic
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (!user) return;
+    
+    setIsSubmitting(true);
+    const formData = new FormData(e.currentTarget);
+    const sugarValue = Number(formData.get('value'));
+    
+    try {
+      // Step A: Insert into Supabase
+      const { error } = await supabase.from('blood_sugar_reading').insert({
+        patient_id: user.id, // Use the real User ID
+        value: sugarValue,
+        food_intake: formData.get('food'),
+        activity: formData.get('activity'),
+        notes: formData.get('notes'),
+        category: getCategory(sugarValue),
+        // We use the date from form or current time
+        timestamp: formData.get('date') ? new Date(formData.get('date') as string) : new Date()
+      });
+
+      if (error) throw error;
+
+      // Step B: Trigger the AI Backend
+      try {
+        await api.analyze(user.id);
+        toast({
+          title: 'Reading Logged & Analyzed',
+          description: 'AI has checked your reading for patterns.',
+        });
+      } catch (aiError) {
+        console.error("AI Server Error", aiError);
+        toast({
+            title: 'Reading Saved',
+            description: 'Saved to database, but AI server is offline.',
+            variant: "destructive"
+          });
+      }
+
+      (e.target as HTMLFormElement).reset();
+
+    } catch (error: any) {
+      console.error(error);
+      toast({
+        title: 'Error',
+        description: error.message || 'Failed to save reading',
+        variant: "destructive"
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  // Mock Recommendations (You can fetch real ones from 'recommendations' table later)
   const recommendations = [
     {
       id: 1,
@@ -44,29 +112,7 @@ export default function PatientDashboard() {
       advice: 'Great progress this week! Continue with your current meal plan and exercise routine. Let\'s schedule a follow-up next month.',
       createdAt: '2024-11-18T14:20:00Z',
     },
-    {
-      id: 3,
-      source: 'AI',
-      advice: 'Physical activity after meals appears to help maintain stable glucose levels. Try a 10-15 minute walk after dinner.',
-      createdAt: '2024-11-17T09:15:00Z',
-    },
   ];
-
-  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    setIsSubmitting(true);
-    
-    // Simulate API call
-    await new Promise(resolve => setTimeout(resolve, 1000));
-    
-    toast({
-      title: 'Reading Logged',
-      description: 'Your blood sugar reading has been saved and sent for AI analysis.',
-    });
-    
-    setIsSubmitting(false);
-    (e.target as HTMLFormElement).reset();
-  };
 
   return (
     <div className="space-y-6">
