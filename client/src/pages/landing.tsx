@@ -9,6 +9,7 @@ import { Label } from '@/components/ui/label';
 import { useAuth } from '@/context/AuthContext';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import heroImage from '@assets/generated_images/clinical_blood_sugar_monitoring_hero.png';
+import { ROLE_DASHBOARDS } from '@shared/constants';
 
 export default function Landing() {
   const [, setLocation] = useLocation();
@@ -30,13 +31,7 @@ export default function Landing() {
     
     // Redirect based on role after sign in
     const currentUser = JSON.parse(localStorage.getItem('currentUser') || '{}');
-    const roleDashboards: Record<string, string> = {
-      patient: '/patient/dashboard',
-      specialist: '/specialist/dashboard',
-      staff: '/staff/dashboard',
-      administrator: '/admin/dashboard',
-    };
-    setLocation(roleDashboards[currentUser.role] || '/patient/dashboard');
+    setLocation(ROLE_DASHBOARDS[currentUser.role] || '/patient/dashboard');
   };
 
   const handleSignup = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -54,13 +49,7 @@ export default function Landing() {
     setShowSignup(false);
     
     // Redirect based on selected role
-    const roleDashboards: Record<string, string> = {
-      patient: '/patient/dashboard',
-      specialist: '/specialist/dashboard',
-      staff: '/staff/dashboard',
-      administrator: '/admin/dashboard',
-    };
-    setLocation(roleDashboards[role] || '/patient/dashboard');
+    setLocation(ROLE_DASHBOARDS[role] || '/patient/dashboard');
   };
 
   const features = [

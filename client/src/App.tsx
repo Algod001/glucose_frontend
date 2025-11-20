@@ -14,6 +14,7 @@ import StaffDashboard from "@/pages/staff-dashboard";
 import AdminDashboard from "@/pages/admin-dashboard";
 import { useEffect } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
+import { ROLE_DASHBOARDS } from "@shared/constants";
 
 function ProtectedRoute({ 
   component: Component, 
@@ -25,19 +26,12 @@ function ProtectedRoute({
   const { user, loading } = useAuth();
   const [, setLocation] = useLocation();
 
-  const roleDashboards: Record<string, string> = {
-    patient: '/patient/dashboard',
-    specialist: '/specialist/dashboard',
-    staff: '/staff/dashboard',
-    administrator: '/admin/dashboard',
-  };
-
   useEffect(() => {
     if (!loading && !user) {
       setLocation('/');
     } else if (!loading && user && !allowedRoles.includes(user.role)) {
       // Redirect to their correct dashboard based on role
-      setLocation(roleDashboards[user.role] || '/');
+      setLocation(ROLE_DASHBOARDS[user.role] || '/');
     }
   }, [user, loading, allowedRoles, setLocation]);
 
